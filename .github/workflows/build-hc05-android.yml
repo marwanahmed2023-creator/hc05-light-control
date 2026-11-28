@@ -7,7 +7,6 @@ on:
     paths:
       - 'Light-Control-HC05-GitHub-Ready*.zip'
       - '.github/workflows/build-hc05-android.yml'
-      - 'assets/purple-bulb-icon.svg'
 
 permissions:
   contents: read
@@ -70,8 +69,6 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y imagemagick
           ICON="source/Light-Control-HC05/artifacts/ble-light-control/public/icon-512.png"
-          mkdir -p "$(dirname "$ICON")"
-          convert "assets/purple-bulb-icon.svg" -background none "$ICON"
           test -f "$ICON"
           for item in "mdpi:48" "hdpi:72" "xhdpi:96" "xxhdpi:144" "xxxhdpi:192"; do
             density="${item%%:*}"
