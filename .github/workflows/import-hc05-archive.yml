@@ -1,0 +1,37 @@
+name: Import HC-05 project archive
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "Light-Control-HC05-GitHub-Ready.zip"
+    branches: [main]
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Import project files from ZIP
+        run: |
+          test -f "Light-Control-HC05-GitHub-Ready.zip"
+          mkdir -p /tmp/hc05-import
+          unzip -q "Light-Control-HC05-GitHub-Ready.zip" -d /tmp/hc05-import
+          test -d /tmp/hc05-import/Light-Control-HC05
+          cp -a /tmp/hc05-import/Light-Control-HC05/. .
+          rm "Light-Control-HC05-GitHub-Ready.zip"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Import HC-05 Android project"
+          git push
+      - name: Trigger Android APK build
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run build-hc05-android.yml --ref main
