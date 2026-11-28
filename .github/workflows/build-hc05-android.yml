@@ -252,16 +252,16 @@ jobs:
           ANDROID="source/Light-Control-HC05/artifacts/ble-light-control/android/app/src/main"
           RES="$ANDROID/res"
           ICON="source/Light-Control-HC05/artifacts/ble-light-control/public/icon-512.png"
-          convert "$APPROVED_ICON" -resize 42%x42% -gravity center -background black -extent 512x512 "$ICON"
+          cp "$APPROVED_ICON" "$ICON"
 
-          # Keep the complete approved artwork—including its dark outer edges—
-          # comfortably inside Android's launcher mask instead of filling/cropping it.
+          # Use the original 9-photo selection at its native full size. Its own navy
+          # background is the only border; add no artificial black bars.
           mkdir -p "$RES/drawable-nodpi" "$RES/values"
           # Remove Capacitor's anydpi vector placeholder (blue X). Android prefers
           # that vector over our PNG when both share the ic_launcher_foreground name.
           rm -f "$RES/drawable-anydpi-v24/ic_launcher_foreground.xml"
           # Use a unique name so Capacitor placeholder vector cannot win Android resource selection.
-          convert "$APPROVED_ICON" -resize 42%x42% -gravity center -background black -extent 512x512 "$RES/drawable-nodpi/ic_launcher_foreground_custom.png"
+          cp "$APPROVED_ICON" "$RES/drawable-nodpi/ic_launcher_foreground_custom.png"
           cat > "$RES/values/ic_launcher_background.xml" <<'XML'
           <resources>
             <color name="ic_launcher_background">#000000</color>
@@ -286,8 +286,7 @@ jobs:
             size="${item##*:}"
             dir="$RES/mipmap-$density"
             mkdir -p "$dir"
-            # Scale the already-padded 512px master DOWN to each density.
-            # Do not resize original artwork by 42% and then crop it to 48/72/etc.
+            # Scale the original full-background artwork to each launcher density.
             convert "$ICON" -resize "${size}x${size}" "$dir/ic_launcher.png"
             cp "$dir/ic_launcher.png" "$dir/ic_launcher_round.png"
             # Replace Capacitor's per-density placeholder foregrounds too.
