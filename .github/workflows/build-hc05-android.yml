@@ -1,0 +1,242 @@
+name: Build HC-05 Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'Light-Control-HC05-GitHub-Ready*.zip'
+      - '.github/workflows/build-hc05-android.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Extract project ZIP
+        shell: bash
+        run: |
+          ZIP="$(find . -maxdepth 1 -type f -name 'Light-Control-HC05-GitHub-Ready*.zip' -print -quit)"
+          if [ -z "$ZIP" ]; then
+            echo "Project ZIP not found in repository root."
+            exit 1
+          fi
+          mkdir -p source
+          unzip -q "$ZIP" -d source
+          test -f source/Light-Control-HC05/pnpm-workspace.yaml
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: source/Light-Control-HC05/pnpm-lock.yaml
+
+      - name: Install dependencies
+        working-directory: source/Light-Control-HC05
+        run: pnpm install --no-frozen-lockfile
+
+      - name: Build web app
+        working-directory: source/Light-Control-HC05
+        env:
+          PORT: 5000
+          BASE_PATH: /
+        run: pnpm --filter @workspace/ble-light-control build
+
+      - name: Generate Android project
+        working-directory: source/Light-Control-HC05/artifacts/ble-light-control
+        run: pnpm exec cap add android
+
+      - name: Add native HC-05 Bluetooth bridge
+        working-directory: source/Light-Control-HC05/artifacts/ble-light-control
+        run: |
+          mkdir -p android/app/src/main/java/com/lightcontrol/hc05
+          cat > android/app/src/main/java/com/lightcontrol/hc05/BluetoothSerialPlugin.java <<'JAVA'
+          package com.lightcontrol.hc05;
+
+          import android.Manifest;
+          import android.bluetooth.BluetoothAdapter;
+          import android.bluetooth.BluetoothDevice;
+          import android.bluetooth.BluetoothSocket;
+          import android.os.Build;
+          import com.getcapacitor.JSArray;
+          import com.getcapacitor.JSObject;
+          import com.getcapacitor.Plugin;
+          import com.getcapacitor.PluginCall;
+          import com.getcapacitor.PluginMethod;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+          import com.getcapacitor.annotation.Permission;
+          import com.getcapacitor.annotation.PermissionCallback;
+          import java.io.OutputStream;
+          import java.nio.charset.StandardCharsets;
+          import java.util.Set;
+          import java.util.UUID;
+
+          @CapacitorPlugin(name = "BluetoothSerial", permissions = {
+            @Permission(alias = "bluetoothConnect", strings = { Manifest.permission.BLUETOOTH_CONNECT })
+          })
+          public class BluetoothSerialPlugin extends Plugin {
+            private BluetoothSocket socket;
+            private final UUID sppUuid = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB");
+
+            @PluginMethod
+            public void listDevices(PluginCall call) {
+              if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !hasPermission("bluetoothConnect")) {
+                requestPermissionForAlias("bluetoothConnect", call, "listPermissionResult");
+                return;
+              }
+              doListDevices(call);
+            }
+
+            @PermissionCallback
+            private void listPermissionResult(PluginCall call) {
+              if (!hasPermission("bluetoothConnect")) { call.reject("Nearby devices permission was not granted."); return; }
+              doListDevices(call);
+            }
+
+            private void doListDevices(PluginCall call) {
+              try {
+                BluetoothAdapter adapter = BluetoothAdapter.getDefaultAdapter();
+                if (adapter == null) { call.reject("This phone does not have Bluetooth."); return; }
+                if (!adapter.isEnabled()) { call.reject("Turn on Bluetooth in Android Settings, then try again."); return; }
+                JSArray devices = new JSArray();
+                Set<BluetoothDevice> bonded = adapter.getBondedDevices();
+                for (BluetoothDevice device : bonded) {
+                  JSObject item = new JSObject();
+                  item.put("name", device.getName());
+                  item.put("address", device.getAddress());
+                  devices.put(item);
+                }
+                JSObject result = new JSObject();
+                result.put("devices", devices);
+                call.resolve(result);
+              } catch (SecurityException e) { call.reject("Bluetooth permission is required.", e); }
+                catch (Exception e) { call.reject("Could not list paired Bluetooth devices: " + e.getMessage(), e); }
+            }
+
+            @PluginMethod
+            public void connect(PluginCall call) {
+              if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !hasPermission("bluetoothConnect")) {
+                requestPermissionForAlias("bluetoothConnect", call, "connectPermissionResult");
+                return;
+              }
+              doConnect(call);
+            }
+
+            @PermissionCallback
+            private void connectPermissionResult(PluginCall call) {
+              if (!hasPermission("bluetoothConnect")) { call.reject("Nearby devices permission was not granted."); return; }
+              doConnect(call);
+            }
+
+            private void doConnect(PluginCall call) {
+              String address = call.getString("address");
+              if (address == null || address.isEmpty()) { call.reject("Bluetooth device address is missing."); return; }
+              new Thread(() -> {
+                try {
+                  if (socket != null) { try { socket.close(); } catch (Exception ignored) {} socket = null; }
+                  BluetoothAdapter adapter = BluetoothAdapter.getDefaultAdapter();
+                  BluetoothDevice device = adapter.getRemoteDevice(address);
+                  BluetoothSocket newSocket = device.createRfcommSocketToServiceRecord(sppUuid);
+                  newSocket.connect();
+                  socket = newSocket;
+                  call.resolve();
+                } catch (Exception e) {
+                  call.reject("Could not connect to HC-05. Make sure it is paired and not connected to another device. " + e.getMessage(), e);
+                }
+              }).start();
+            }
+
+            @PluginMethod
+            public void write(PluginCall call) {
+              if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !hasPermission("bluetoothConnect")) {
+                requestPermissionForAlias("bluetoothConnect", call, "writePermissionResult");
+                return;
+              }
+              doWrite(call);
+            }
+
+            @PermissionCallback
+            private void writePermissionResult(PluginCall call) {
+              if (!hasPermission("bluetoothConnect")) { call.reject("Nearby devices permission was not granted."); return; }
+              doWrite(call);
+            }
+
+            private void doWrite(PluginCall call) {
+              String data = call.getString("data");
+              if (data == null) { call.reject("No command data supplied."); return; }
+              new Thread(() -> {
+                try {
+                  BluetoothSocket active = socket;
+                  if (active == null || !active.isConnected()) { call.reject("HC-05 is disconnected."); return; }
+                  OutputStream output = active.getOutputStream();
+                  output.write(data.getBytes(StandardCharsets.UTF_8));
+                  output.flush();
+                  call.resolve();
+                } catch (Exception e) { call.reject("Could not send command: " + e.getMessage(), e); }
+              }).start();
+            }
+
+            @PluginMethod
+            public void disconnect(PluginCall call) {
+              new Thread(() -> {
+                try { if (socket != null) { socket.close(); socket = null; } call.resolve(); }
+                catch (Exception e) { call.reject("Could not disconnect: " + e.getMessage(), e); }
+              }).start();
+            }
+          }
+          JAVA
+          cat > android/app/src/main/java/com/lightcontrol/hc05/MainActivity.java <<'JAVA'
+          package com.lightcontrol.hc05;
+
+          import android.os.Bundle;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+            @Override
+            public void onCreate(Bundle savedInstanceState) {
+              registerPlugin(BluetoothSerialPlugin.class);
+              super.onCreate(savedInstanceState);
+            }
+          }
+          JAVA
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/src/main/AndroidManifest.xml")
+          s = p.read_text()
+          perms = '''    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+              <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+              <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+              <uses-feature android:name="android.hardware.bluetooth" android:required="true" />'''
+          if "android.permission.BLUETOOTH_CONNECT" not in s:
+              s = s.replace("<application", perms + "\\n    <application", 1)
+          p.write_text(s)
+          PY
+
+      - name: Sync native project
+        working-directory: source/Light-Control-HC05/artifacts/ble-light-control
+        run: pnpm exec cap sync android
+
+      - name: Build debug APK
+        working-directory: source/Light-Control-HC05/artifacts/ble-light-control/android
+        run: ./gradlew assembleDebug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Light-Control-HC05-APK
+          path: source/Light-Control-HC05/artifacts/ble-light-control/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
