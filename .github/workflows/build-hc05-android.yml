@@ -242,24 +242,48 @@ jobs:
         working-directory: source/Light-Control-HC05/artifacts/ble-light-control
         run: pnpm exec cap sync android
 
-      - name: Apply Light Control artwork to Android launcher icon
+      - name: Apply Light Control artwork with full-image padding
         shell: bash
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y imagemagick
           APPROVED_ICON="assets/HC05-Purple-Light-Bulb-Icon.png"
           test -f "$APPROVED_ICON"
+          ANDROID="source/Light-Control-HC05/artifacts/ble-light-control/android/app/src/main"
+          RES="$ANDROID/res"
           ICON="source/Light-Control-HC05/artifacts/ble-light-control/public/icon-512.png"
           cp "$APPROVED_ICON" "$ICON"
-          test -f "$ICON"
+
+          # Keep the complete approved artwork—including its dark outer edges—
+          # comfortably inside Android's launcher mask instead of filling/cropping it.
+          mkdir -p "$RES/drawable-nodpi" "$RES/values"
+          convert "$APPROVED_ICON" -resize 64%x64% -gravity center -background none -extent 512x512 "$RES/drawable-nodpi/ic_launcher_foreground.png"
+          cat > "$RES/values/ic_launcher_background.xml" <<'XML'
+          <resources>
+            <color name="ic_launcher_background">#080B20</color>
+          </resources>
+          XML
+          mkdir -p "$RES/mipmap-anydpi-v26"
+          cat > "$RES/mipmap-anydpi-v26/ic_launcher.xml" <<'XML'
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+            <background android:drawable="@color/ic_launcher_background" />
+            <foreground android:drawable="@drawable/ic_launcher_foreground" />
+          </adaptive-icon>
+          XML
+          cat > "$RES/mipmap-anydpi-v26/ic_launcher_round.xml" <<'XML'
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+            <background android:drawable="@color/ic_launcher_background" />
+            <foreground android:drawable="@drawable/ic_launcher_foreground" />
+          </adaptive-icon>
+          XML
+
           for item in "mdpi:48" "hdpi:72" "xhdpi:96" "xxhdpi:144" "xxxhdpi:192"; do
             density="${item%%:*}"
             size="${item##*:}"
-            dir="source/Light-Control-HC05/artifacts/ble-light-control/android/app/src/main/res/mipmap-$density"
+            dir="$RES/mipmap-$density"
             mkdir -p "$dir"
-            convert "$ICON" -resize "${size}x${size}" "$dir/ic_launcher.png"
+            convert "$APPROVED_ICON" -resize 64%x64% -gravity center -background '#080B20' -extent "${size}x${size}" "$dir/ic_launcher.png"
             cp "$dir/ic_launcher.png" "$dir/ic_launcher_round.png"
-            cp "$dir/ic_launcher.png" "$dir/ic_launcher_foreground.png"
           done
 
       - name: Build debug APK
