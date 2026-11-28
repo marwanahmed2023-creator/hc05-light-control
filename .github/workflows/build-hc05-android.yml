@@ -252,12 +252,12 @@ jobs:
           ANDROID="source/Light-Control-HC05/artifacts/ble-light-control/android/app/src/main"
           RES="$ANDROID/res"
           ICON="source/Light-Control-HC05/artifacts/ble-light-control/public/icon-512.png"
-          cp "$APPROVED_ICON" "$ICON"
+          convert "$APPROVED_ICON" -resize 48%x48% -gravity center -background none -extent 512x512 "$ICON"
 
           # Keep the complete approved artwork—including its dark outer edges—
           # comfortably inside Android's launcher mask instead of filling/cropping it.
           mkdir -p "$RES/drawable-nodpi" "$RES/values"
-          convert "$APPROVED_ICON" -resize 64%x64% -gravity center -background none -extent 512x512 "$RES/drawable-nodpi/ic_launcher_foreground.png"
+          convert "$APPROVED_ICON" -resize 48%x48% -gravity center -background none -extent 512x512 "$RES/drawable-nodpi/ic_launcher_foreground.png"
           cat > "$RES/values/ic_launcher_background.xml" <<'XML'
           <resources>
             <color name="ic_launcher_background">#080B20</color>
