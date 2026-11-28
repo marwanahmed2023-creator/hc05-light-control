@@ -252,7 +252,9 @@ jobs:
           ANDROID="source/Light-Control-HC05/artifacts/ble-light-control/android/app/src/main"
           RES="$ANDROID/res"
           ICON="source/Light-Control-HC05/artifacts/ble-light-control/public/icon-512.png"
-          cp "$APPROVED_ICON" "$ICON"
+          # Add a modest 9% black safety border around the original artwork.
+          # Android masks adaptive icons, so this keeps the bulb inside the visible area.
+          convert "$APPROVED_ICON" -resize 82%x82% -gravity center -background black -extent 512x512 "$ICON"
 
           # Use the original 9-photo selection at its native full size. Its own navy
           # background is the only border; add no artificial black bars.
@@ -261,7 +263,7 @@ jobs:
           # that vector over our PNG when both share the ic_launcher_foreground name.
           rm -f "$RES/drawable-anydpi-v24/ic_launcher_foreground.xml"
           # Use a unique name so Capacitor placeholder vector cannot win Android resource selection.
-          cp "$APPROVED_ICON" "$RES/drawable-nodpi/ic_launcher_foreground_custom.png"
+          cp "$ICON" "$RES/drawable-nodpi/ic_launcher_foreground_custom.png"
           cat > "$RES/values/ic_launcher_background.xml" <<'XML'
           <resources>
             <color name="ic_launcher_background">#000000</color>
@@ -303,4 +305,4 @@ jobs:
           path: source/Light-Control-HC05/artifacts/ble-light-control/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
 
-# Rebuild with the full-image padded launcher artwork.
+# Rebuild with a modestly padded launcher artwork for Android adaptive-icon masking.
