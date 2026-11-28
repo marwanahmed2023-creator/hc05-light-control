@@ -295,3 +295,5 @@ jobs:
           name: Light-Control-HC05-APK
           path: source/Light-Control-HC05/artifacts/ble-light-control/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
+# Rebuild with the full-image padded launcher artwork.
