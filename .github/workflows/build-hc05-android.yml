@@ -290,6 +290,8 @@ jobs:
             # Do not resize original artwork by 42% and then crop it to 48/72/etc.
             convert "$ICON" -resize "${size}x${size}" "$dir/ic_launcher.png"
             cp "$dir/ic_launcher.png" "$dir/ic_launcher_round.png"
+            # Replace Capacitor's per-density placeholder foregrounds too.
+            convert "$ICON" -resize "${size}x${size}" "$dir/ic_launcher_foreground.png"
           done
 
       - name: Build debug APK
