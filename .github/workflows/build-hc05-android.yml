@@ -260,7 +260,8 @@ jobs:
           # Remove Capacitor's anydpi vector placeholder (blue X). Android prefers
           # that vector over our PNG when both share the ic_launcher_foreground name.
           rm -f "$RES/drawable-anydpi-v24/ic_launcher_foreground.xml"
-          convert "$APPROVED_ICON" -resize 42%x42% -gravity center -background black -extent 512x512 "$RES/drawable-nodpi/ic_launcher_foreground.png"
+          # Use a unique name so Capacitor placeholder vector cannot win Android resource selection.
+          convert "$APPROVED_ICON" -resize 42%x42% -gravity center -background black -extent 512x512 "$RES/drawable-nodpi/ic_launcher_foreground_custom.png"
           cat > "$RES/values/ic_launcher_background.xml" <<'XML'
           <resources>
             <color name="ic_launcher_background">#000000</color>
@@ -270,13 +271,13 @@ jobs:
           cat > "$RES/mipmap-anydpi-v26/ic_launcher.xml" <<'XML'
           <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
             <background android:drawable="@color/ic_launcher_background" />
-            <foreground android:drawable="@drawable/ic_launcher_foreground" />
+            <foreground android:drawable="@drawable/ic_launcher_foreground_custom" />
           </adaptive-icon>
           XML
           cat > "$RES/mipmap-anydpi-v26/ic_launcher_round.xml" <<'XML'
           <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
             <background android:drawable="@color/ic_launcher_background" />
-            <foreground android:drawable="@drawable/ic_launcher_foreground" />
+            <foreground android:drawable="@drawable/ic_launcher_foreground_custom" />
           </adaptive-icon>
           XML
 
