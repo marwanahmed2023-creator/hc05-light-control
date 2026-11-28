@@ -252,15 +252,15 @@ jobs:
           ANDROID="source/Light-Control-HC05/artifacts/ble-light-control/android/app/src/main"
           RES="$ANDROID/res"
           ICON="source/Light-Control-HC05/artifacts/ble-light-control/public/icon-512.png"
-          convert "$APPROVED_ICON" -resize 48%x48% -gravity center -background none -extent 512x512 "$ICON"
+          convert "$APPROVED_ICON" -resize 42%x42% -gravity center -background black -extent 512x512 "$ICON"
 
           # Keep the complete approved artwork—including its dark outer edges—
           # comfortably inside Android's launcher mask instead of filling/cropping it.
           mkdir -p "$RES/drawable-nodpi" "$RES/values"
-          convert "$APPROVED_ICON" -resize 48%x48% -gravity center -background none -extent 512x512 "$RES/drawable-nodpi/ic_launcher_foreground.png"
+          convert "$APPROVED_ICON" -resize 42%x42% -gravity center -background black -extent 512x512 "$RES/drawable-nodpi/ic_launcher_foreground.png"
           cat > "$RES/values/ic_launcher_background.xml" <<'XML'
           <resources>
-            <color name="ic_launcher_background">#080B20</color>
+            <color name="ic_launcher_background">#000000</color>
           </resources>
           XML
           mkdir -p "$RES/mipmap-anydpi-v26"
@@ -282,7 +282,7 @@ jobs:
             size="${item##*:}"
             dir="$RES/mipmap-$density"
             mkdir -p "$dir"
-            convert "$APPROVED_ICON" -resize 64%x64% -gravity center -background '#080B20' -extent "${size}x${size}" "$dir/ic_launcher.png"
+            convert "$APPROVED_ICON" -resize 42%x42% -gravity center -background black -extent "${size}x${size}" "$dir/ic_launcher.png"
             cp "$dir/ic_launcher.png" "$dir/ic_launcher_round.png"
           done
 
