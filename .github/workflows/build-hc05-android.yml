@@ -257,6 +257,9 @@ jobs:
           # Keep the complete approved artwork—including its dark outer edges—
           # comfortably inside Android's launcher mask instead of filling/cropping it.
           mkdir -p "$RES/drawable-nodpi" "$RES/values"
+          # Remove Capacitor's anydpi vector placeholder (blue X). Android prefers
+          # that vector over our PNG when both share the ic_launcher_foreground name.
+          rm -f "$RES/drawable-anydpi-v24/ic_launcher_foreground.xml"
           convert "$APPROVED_ICON" -resize 42%x42% -gravity center -background black -extent 512x512 "$RES/drawable-nodpi/ic_launcher_foreground.png"
           cat > "$RES/values/ic_launcher_background.xml" <<'XML'
           <resources>
