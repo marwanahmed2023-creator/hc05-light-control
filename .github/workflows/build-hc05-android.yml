@@ -71,6 +71,8 @@ jobs:
           package com.lightcontrol.hc05;
 
           import android.Manifest;
+          import android.content.pm.PackageManager;
+          import androidx.core.content.ContextCompat;
           import android.bluetooth.BluetoothAdapter;
           import android.bluetooth.BluetoothDevice;
           import android.bluetooth.BluetoothSocket;
@@ -95,9 +97,16 @@ jobs:
             private BluetoothSocket socket;
             private final UUID sppUuid = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB");
 
+            // Check Android runtime permission directly to avoid stale plugin permission state.
+            private boolean hasBluetoothConnectPermission() {
+              return Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+                ContextCompat.checkSelfPermission(getContext(), Manifest.permission.BLUETOOTH_CONNECT)
+                  == PackageManager.PERMISSION_GRANTED;
+            }
+
             @PluginMethod
             public void listDevices(PluginCall call) {
-              if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !hasPermission("bluetoothConnect")) {
+              if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !hasBluetoothConnectPermission()) {
                 requestPermissionForAlias("bluetoothConnect", call, "listPermissionResult");
                 return;
               }
@@ -106,7 +115,7 @@ jobs:
 
             @PermissionCallback
             private void listPermissionResult(PluginCall call) {
-              if (!hasPermission("bluetoothConnect")) { call.reject("Nearby devices permission was not granted."); return; }
+              if (!hasBluetoothConnectPermission()) { call.reject("Nearby devices permission was not granted."); return; }
               doListDevices(call);
             }
 
@@ -132,7 +141,7 @@ jobs:
 
             @PluginMethod
             public void connect(PluginCall call) {
-              if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !hasPermission("bluetoothConnect")) {
+              if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !hasBluetoothConnectPermission()) {
                 requestPermissionForAlias("bluetoothConnect", call, "connectPermissionResult");
                 return;
               }
@@ -141,7 +150,7 @@ jobs:
 
             @PermissionCallback
             private void connectPermissionResult(PluginCall call) {
-              if (!hasPermission("bluetoothConnect")) { call.reject("Nearby devices permission was not granted."); return; }
+              if (!hasBluetoothConnectPermission()) { call.reject("Nearby devices permission was not granted."); return; }
               doConnect(call);
             }
 
@@ -165,7 +174,7 @@ jobs:
 
             @PluginMethod
             public void write(PluginCall call) {
-              if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !hasPermission("bluetoothConnect")) {
+              if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !hasBluetoothConnectPermission()) {
                 requestPermissionForAlias("bluetoothConnect", call, "writePermissionResult");
                 return;
               }
@@ -174,7 +183,7 @@ jobs:
 
             @PermissionCallback
             private void writePermissionResult(PluginCall call) {
-              if (!hasPermission("bluetoothConnect")) { call.reject("Nearby devices permission was not granted."); return; }
+              if (!hasBluetoothConnectPermission()) { call.reject("Nearby devices permission was not granted."); return; }
               doWrite(call);
             }
 
