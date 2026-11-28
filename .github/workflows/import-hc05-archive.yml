@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - "Light-Control-HC05-GitHub-Ready.zip"
+      - "Light-Control-HC05-GitHub-Ready (1).zip"
     branches: [main]
 
 permissions:
@@ -20,12 +20,12 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
       - name: Import project files from ZIP
         run: |
-          test -f "Light-Control-HC05-GitHub-Ready.zip"
+          test -f "Light-Control-HC05-GitHub-Ready (1).zip"
           mkdir -p /tmp/hc05-import
-          unzip -q "Light-Control-HC05-GitHub-Ready.zip" -d /tmp/hc05-import
+          unzip -q "Light-Control-HC05-GitHub-Ready (1).zip" -d /tmp/hc05-import
           test -d /tmp/hc05-import/Light-Control-HC05
           cp -a /tmp/hc05-import/Light-Control-HC05/. .
-          rm "Light-Control-HC05-GitHub-Ready.zip"
+          rm "Light-Control-HC05-GitHub-Ready (1).zip"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
