@@ -63,26 +63,6 @@ jobs:
         working-directory: source/Light-Control-HC05/artifacts/ble-light-control
         run: pnpm exec cap add android
 
-      - name: Apply Light Control artwork to Android launcher icon
-        shell: bash
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y imagemagick
-          APPROVED_ICON="assets/HC05-Purple-Light-Bulb-Icon.png"
-          test -f "$APPROVED_ICON"
-          ICON="source/Light-Control-HC05/artifacts/ble-light-control/public/icon-512.png"
-          cp "$APPROVED_ICON" "$ICON"
-          test -f "$ICON"
-          for item in "mdpi:48" "hdpi:72" "xhdpi:96" "xxhdpi:144" "xxxhdpi:192"; do
-            density="${item%%:*}"
-            size="${item##*:}"
-            dir="source/Light-Control-HC05/artifacts/ble-light-control/android/app/src/main/res/mipmap-$density"
-            mkdir -p "$dir"
-            convert "$ICON" -resize "${size}x${size}" "$dir/ic_launcher.png"
-            cp "$dir/ic_launcher.png" "$dir/ic_launcher_round.png"
-            cp "$dir/ic_launcher.png" "$dir/ic_launcher_foreground.png"
-          done
-
       - name: Add native HC-05 Bluetooth bridge
         working-directory: source/Light-Control-HC05/artifacts/ble-light-control
         run: |
@@ -261,6 +241,26 @@ jobs:
       - name: Sync native project
         working-directory: source/Light-Control-HC05/artifacts/ble-light-control
         run: pnpm exec cap sync android
+
+      - name: Apply Light Control artwork to Android launcher icon
+        shell: bash
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y imagemagick
+          APPROVED_ICON="assets/HC05-Purple-Light-Bulb-Icon.png"
+          test -f "$APPROVED_ICON"
+          ICON="source/Light-Control-HC05/artifacts/ble-light-control/public/icon-512.png"
+          cp "$APPROVED_ICON" "$ICON"
+          test -f "$ICON"
+          for item in "mdpi:48" "hdpi:72" "xhdpi:96" "xxhdpi:144" "xxxhdpi:192"; do
+            density="${item%%:*}"
+            size="${item##*:}"
+            dir="source/Light-Control-HC05/artifacts/ble-light-control/android/app/src/main/res/mipmap-$density"
+            mkdir -p "$dir"
+            convert "$ICON" -resize "${size}x${size}" "$dir/ic_launcher.png"
+            cp "$dir/ic_launcher.png" "$dir/ic_launcher_round.png"
+            cp "$dir/ic_launcher.png" "$dir/ic_launcher_foreground.png"
+          done
 
       - name: Build debug APK
         working-directory: source/Light-Control-HC05/artifacts/ble-light-control/android
