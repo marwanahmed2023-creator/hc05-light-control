@@ -254,7 +254,7 @@ jobs:
           ICON="source/Light-Control-HC05/artifacts/ble-light-control/public/icon-512.png"
           # Add a modest 9% black safety border around the original artwork.
           # Android masks adaptive icons, so this keeps the bulb inside the visible area.
-          convert "$APPROVED_ICON" -resize 82%x82% -gravity center -background black -extent 512x512 "$ICON"
+          convert "$APPROVED_ICON" -resize 420x420 -gravity center -background black -extent 512x512 "$ICON"
 
           # Use the original 9-photo selection at its native full size. Its own navy
           # background is the only border; add no artificial black bars.
