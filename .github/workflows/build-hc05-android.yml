@@ -282,7 +282,9 @@ jobs:
             size="${item##*:}"
             dir="$RES/mipmap-$density"
             mkdir -p "$dir"
-            convert "$APPROVED_ICON" -resize 42%x42% -gravity center -background black -extent "${size}x${size}" "$dir/ic_launcher.png"
+            # Scale the already-padded 512px master DOWN to each density.
+            # Do not resize original artwork by 42% and then crop it to 48/72/etc.
+            convert "$ICON" -resize "${size}x${size}" "$dir/ic_launcher.png"
             cp "$dir/ic_launcher.png" "$dir/ic_launcher_round.png"
           done
 
